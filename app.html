@@ -17,24 +17,28 @@ button{border:0;border-radius:8px;padding:12px 36px;background:#e11d34;color:#ff
 </style>
 </head>
 <body>
-<div id="menu"><span id="ver">v1.3</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
+<div id="menu"><span id="ver">v2.0</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
 <div id="bar"><button id="home">메뉴</button><span id="time"></span><button id="again">다시</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const src=location.pathname.endsWith('app.html')?'index.html':'game.html';
-let frame,t0=0,end=false,sound=true,ac,osc,gain;
+let frame,run=0,t0=0,end=false,sound=true,ac,osc,gain;
 const read=()=>{try{return +localStorage.getItem('best')||0}catch(e){return 0}};
 const fmt=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');
 function showBest(){$('best').textContent=read()?'최고 기록 '+fmt(read()):'첫 기록에 도전하세요'}
-function stop(){frame?.remove();frame=null;t0=0;end=false;if(gain)gain.gain.value=0}
-function start(){
- stop();
+function stop(){run++;frame?.remove();frame=null;t0=0;end=false;if(gain)gain.gain.value=0}
+async function start(){
+ stop();const mine=run;
  if(!ac){ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;const f=ac.createBiquadFilter();f.frequency.value=500;osc.connect(f).connect(gain).connect(ac.destination);osc.start()}
  ac.resume();
- frame=document.createElement('iframe');
- frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=1.3';s.onload=next;d.body.append(s)};add('env.js',()=>add('car.js'))};
- frame.src=src;document.body.prepend(frame);
  $('menu').hidden=true;$('bar').style.display='flex';$('time').textContent='';
+ const html=await (await fetch(src,{cache:'no-cache'})).text();
+ if(mine!==run)return;
+ frame=document.createElement('iframe');
+ frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=2.0';s.onload=next;d.body.append(s)};add('car.js',()=>add('city.js'))};
+ // 도시 도로에서는 오프로드 감속을 적용하지 않음
+ frame.srcdoc=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
+ document.body.prepend(frame);
 }
 $('start').onclick=start;$('again').onclick=start;
 $('home').onclick=()=>{stop();$('menu').hidden=false;$('bar').style.display='none';showBest()};
