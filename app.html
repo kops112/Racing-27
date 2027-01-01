@@ -7,71 +7,83 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#090b12;color:#fff;font-family:sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#menu{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 0;background:linear-gradient(135deg,#090b12 50%,#6b0f1a)}
+.screen{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 0;background:linear-gradient(135deg,#090b12 50%,#6b0f1a)}
 #ver{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));font-size:13px;opacity:.8}
 h1{margin:0;font-size:34px;font-style:italic;letter-spacing:4px}
-button{border:0;border-radius:8px;padding:10px 30px;background:#e11d34;color:#fff;font-size:17px;font-weight:800}
-#maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:92%;max-width:660px}
-#maps button{padding:0 0 6px;overflow:hidden;background:#fff1;font-size:11px;font-weight:400;border:2px solid transparent}
-#maps button.on{border-color:#ff3b4e}
-#maps i{display:block;height:46px;margin-bottom:4px}
-#maps b{display:block;font-size:14px}
+button,input{border:0;border-radius:8px;padding:10px 24px;background:#e11d34;color:#fff;font-size:16px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:660px}
+.pick button{background:#fff2;border:2px solid transparent;padding:8px 14px;font-size:13px}
+.pick button.on{border-color:#fff}
+.pick i{display:block;height:36px;min-width:36px;border-radius:6px}
+input{width:90px;background:#fff2}
 #bar{position:fixed;top:48px;left:0;right:0;display:none;justify-content:center;align-items:center;gap:10px;font-weight:800;text-shadow:0 2px 4px #000}
 #bar button{padding:6px 12px;font-size:14px;background:#000a}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="menu"><span id="ver">v4.0</span><h1>RACING 27</h1><div id="maps"></div><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button></div>
+<div class="screen" id="s0"><span id="ver">v5.0</span><h1>RACING 27</h1><button data-go="1">레이스 시작</button><button id="snd">소리 켜짐</button></div>
+<div class="screen" id="s1" hidden><h1>내 차 꾸미기</h1>도장 종류<div class="row pick" id="finish"></div>차체 색상<div class="row pick" id="paint"></div>휠 색상<div class="row pick" id="wheel"></div><div class="row"><button data-go="0">이전</button><button data-go="2">다음</button></div></div>
+<div class="screen" id="s2" hidden><h1>맵 선택</h1><div class="row pick" id="map"></div><div class="row"><button data-go="1">이전</button><button data-go="3">다음</button></div></div>
+<div class="screen" id="s3" hidden><h1>랩 수</h1><div class="row pick" id="laps"></div>직접 설정<input id="custom" type="number" min="1" max="50"><div id="best"></div><div class="row"><button data-go="2">이전</button><button id="start">출발</button></div></div>
+<div class="screen" id="load" hidden><h1>로딩 중…</h1><div id="info"></div><small>차량과 맵을 준비하고 있습니다</small></div>
 <div id="bar"><button id="home">메뉴</button><span id="time"></span><button id="again">다시</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const src=location.pathname.endsWith('app.html')?'index.html':'game.html';
 const CITY='[[0,0],[0,90],[40,140],[110,130],[120,70],[70,40],[90,-20],[150,-60],[110,-120],[30,-110],[0,-60]]';
-// name, region, time, weather, lap length(m), laps, seconds, card colors
 const MAPS=[
- ['city','도쿄풍 나이트 시티','일본풍 도심','밤','흐림',770,5,115,'#050a1c,#7b2d8b',JSON.parse(CITY)],
- ['sea','코스트 하이웨이','해안','낮','맑음',730,6,130,'#2f7fd6,#d9c28f',[[0,0],[0,120],[30,170],[80,150],[70,80],[110,20],[100,-80],[60,-140],[10,-110]]],
- ['mountain','알파인 마운틴','산악','노을','맑음',880,5,130,'#f29a55,#3e4a2e',[[0,0],[0,70],[-50,110],[-30,170],[40,150],[60,90],[130,100],[150,40],[80,10],[140,-50],[100,-110],[20,-90]]],
- ['snow','스노우 포레스트','설원','낮','눈',780,5,135,'#8e9dab,#ffffff',[[0,0],[0,100],[60,160],[150,140],[170,60],[120,20],[170,-40],[120,-100],[40,-80]]],
- ['rain','레인 포레스트','숲','흐린 낮','비',880,5,135,'#20272f,#52663f',[[0,0],[0,80],[50,110],[20,160],[80,190],[140,140],[90,80],[150,30],[130,-70],[60,-40],[40,-100],[0,-70]]],
- ['dubai','두바이 메트로폴리스','사막 도시','낮','맑음',840,5,125,'#5aa0e8,#d8b778',[[0,0],[0,150],[50,200],[130,190],[150,100],[150,-60],[100,-120],[30,-100]]]
-].map(([id,name,region,when,sky,len,laps,sec,colors,p])=>({id,name,region,when,sky,len,laps,sec,colors,p}));
-let map=MAPS[0],frame,run=0,t0=0,end=false,sound=true,ac,osc,gain;
-const key=()=>'b4-'+map.id;
+ ['city','도쿄풍 야경','밤 · 흐림',770,JSON.parse(CITY)],
+ ['sea','해안 도로','낮 · 맑음',730,[[0,0],[0,120],[30,170],[80,150],[70,80],[110,20],[100,-80],[60,-140],[10,-110]]],
+ ['mountain','알파인 산악','노을 · 맑음',880,[[0,0],[0,70],[-50,110],[-30,170],[40,150],[60,90],[130,100],[150,40],[80,10],[140,-50],[100,-110],[20,-90]]],
+ ['snow','설원 숲','낮 · 눈',780,[[0,0],[0,100],[60,160],[150,140],[170,60],[120,20],[170,-40],[120,-100],[40,-80]]],
+ ['rain','빗속 숲','흐린 낮 · 비',880,[[0,0],[0,80],[50,110],[20,160],[80,190],[140,140],[90,80],[150,30],[130,-70],[60,-40],[40,-100],[0,-70]]],
+ ['dubai','두바이 도심','낮 · 맑음',840,[[0,0],[0,150],[50,200],[130,190],[150,100],[150,-60],[100,-120],[30,-100]]]
+].map(([id,name,weather,len,p])=>({id,name,weather,len,p}));
+const sel={finish:'metal',paint:'#c1121f',wheel:'#c9ced6',map:MAPS[0],laps:3};
+let frame,run=0,t0=0,end=false,sound=true,ac,osc,gain;
+const key=()=>'b5-'+sel.map.id+'-'+sel.laps;
 const read=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
 const fmt=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');
-function showBest(){$('best').textContent=read()?'최고 기록 '+fmt(read()):'첫 기록에 도전하세요'}
-for(const m of MAPS){const b=document.createElement('button');
- b.innerHTML=`<i style="background:linear-gradient(${m.colors})"></i><b>${m.name}</b>${m.region} · ${m.when} · ${m.sky}<br>약 ${(m.len*m.laps/1000).toFixed(1)}km · ${m.laps}랩 · 예상 ${Math.floor(m.sec/60)}분 ${m.sec%60}초`;
- if(m===map)b.className='on';b.onclick=()=>{map=m;for(const x of $('maps').children)x.className=x===b?'on':'';showBest()};$('maps').append(b)}
+function pick(name,values,label){for(const v of values){const b=document.createElement('button');b.innerHTML=label(v);if(v===sel[name]||v.id===sel[name].id&&v.id)b.className='on';b.onclick=()=>{sel[name]=v;for(const x of $(name).children)x.className=x===b?'on':''};$(name).append(b)}}
+const swatch=c=>`<i style="background:${c}"></i>`;
+pick('finish',['metal','pearl','matte'],v=>({metal:'메탈릭',pearl:'펄',matte:'매트'})[v]);
+pick('paint',['#c1121f','#1456d9','#f2b705','#12a150','#f4f4f4','#101014','#7b2cbf','#ff6b00'],swatch);
+pick('wheel',['#c9ced6','#17181c','#c99a2e','#b01020'],swatch);
+pick('map',MAPS,m=>`<b>${m.name}</b><br>${m.weather}<br>한 바퀴 약 ${m.len}m`);
+pick('laps',[1,2,3,5,10],v=>v+'랩');
+$('custom').oninput=e=>{const n=Math.floor(+e.target.value);if(n>=1&&n<=50){sel.laps=n;for(const x of $('laps').children)x.className=''}};
+const show=n=>{for(const e of document.querySelectorAll('.screen'))e.hidden=e.id!==n};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>show('s'+b.dataset.go);
 function stop(){run++;frame?.remove();frame=null;t0=0;end=false;if(gain)gain.gain.value=0}
 async function start(){
- stop();const mine=run,chosen=map;
+ stop();const mine=run,m=sel.map,opt={finish:sel.finish,paint:sel.paint,wheel:sel.wheel};
  if(!ac){ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;const f=ac.createBiquadFilter();f.frequency.value=500;osc.connect(f).connect(gain).connect(ac.destination);osc.start()}
  ac.resume();
- $('menu').hidden=true;$('bar').style.display='flex';$('time').textContent='';
+ show('load');$('info').textContent=m.name+' · '+sel.laps+'랩';$('bar').style.display='none';$('time').textContent='';
  let html=await (await fetch(src,{cache:'no-cache'})).text();
  if(mine!==run)return;
- const city=chosen.id==='city';
- html=html.replace('const LAPS=3;','const LAPS='+chosen.laps+';')
-  // 눈길/빗길: 진행 방향이 차체 방향을 늦게 따라감
+ const city=m.id==='city';
+ html=html.replace('const LAPS=3;','const LAPS='+sel.laps+';')
+  .replace('if(count>-1)count-=dt;','if(count>-1&&window.READY)count-=dt;')
   .replace('me.m.position.x+=Math.sin(me.h)*me.v*dt;me.m.position.z+=Math.cos(me.h)*me.v*dt;','me.d??=me.h;me.d+=(me.h-me.d)*Math.min(1,dt*(window.GRIP||99));me.m.position.x+=Math.sin(me.d)*me.v*dt;me.m.position.z+=Math.cos(me.d)*me.v*dt;');
  if(city)html=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
- else html=html.replace(CITY,JSON.stringify(chosen.p));
+ else html=html.replace(CITY,JSON.stringify(m.p));
  frame=document.createElement('iframe');
- frame.onload=()=>{const w=frame.contentWindow,d=frame.contentDocument;w.MAP=chosen.id;w.PTS=chosen.p;w.GRIP={snow:2.5,rain:5}[chosen.id];
-  const files=['car.js',...(city?['city.js','realism.js']:chosen.id==='dubai'?[]:['maps.js']),'fx.js'];
-  const add=()=>{const file=files.shift();if(!file)return;const s=d.createElement('script');s.type='module';s.src=file+'?v=4.0';s.onload=add;d.body.append(s)};add()};
+ frame.onload=()=>{const w=frame.contentWindow,d=frame.contentDocument;w.MAP=m.id;w.PTS=m.p;w.OPT=opt;w.GRIP={snow:2.5,rain:5}[m.id];
+  const files=['car.js',...(city?['city.js','realism.js']:m.id==='dubai'?[]:['maps.js']),'fx.js','v5.js'];
+  const add=()=>{const file=files.shift();if(!file)return;const s=d.createElement('script');s.type='module';s.src=file+'?v=5.0';s.onload=add;d.body.append(s)};add()};
  frame.srcdoc=html;
  document.body.prepend(frame);
 }
 $('start').onclick=start;$('again').onclick=start;
-$('home').onclick=()=>{stop();$('menu').hidden=false;$('bar').style.display='none';showBest()};
+$('home').onclick=()=>{stop();show('s0');$('bar').style.display='none'};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'소리 켜짐':'소리 꺼짐'};
 setInterval(()=>{
+ $('best').textContent=read()?'최고 기록 '+fmt(read()):'';
  const d=frame?.contentDocument,msg=d?.getElementById('msg')?.textContent;
- if(msg===undefined)return;
+ if(msg===undefined||!frame.contentWindow.READY)return;
+ if(!$('load').hidden){$('load').hidden=true;$('bar').style.display='flex'}
  if(!t0&&msg==='GO!')t0=performance.now();
  const speed=parseInt(d.getElementById('spd').textContent)||0;
  osc.frequency.value=45+speed*.7;gain.gain.value=sound&&!end&&!document.hidden?.05:0;
@@ -79,7 +91,6 @@ setInterval(()=>{
  const s=(performance.now()-t0)/1000;$('time').textContent=fmt(s);
  if(msg.includes('완주')){end=true;if(!read()||s<read())try{localStorage.setItem(key(),s)}catch(e){}}
 },50);
-showBest();
 </script>
 </body>
 </html>
