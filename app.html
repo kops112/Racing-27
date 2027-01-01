@@ -17,7 +17,7 @@ button{border:0;border-radius:8px;padding:12px 36px;background:#e11d34;color:#ff
 </style>
 </head>
 <body>
-<div id="menu"><span id="ver">v1.2</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
+<div id="menu"><span id="ver">v1.3</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
 <div id="bar"><button id="home">메뉴</button><span id="time"></span><button id="again">다시</button></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -32,7 +32,7 @@ function start(){
  if(!ac){ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;const f=ac.createBiquadFilter();f.frequency.value=500;osc.connect(f).connect(gain).connect(ac.destination);osc.start()}
  ac.resume();
  frame=document.createElement('iframe');
- frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=1.2';s.onload=next;d.body.append(s)};add('env.js',()=>add('car.js'))};
+ frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=1.3';s.onload=next;d.body.append(s)};add('env.js',()=>add('car.js'))};
  frame.src=src;document.body.prepend(frame);
  $('menu').hidden=true;$('bar').style.display='flex';$('time').textContent='';
 }
