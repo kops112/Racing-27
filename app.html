@@ -17,7 +17,7 @@ button{border:0;border-radius:8px;padding:12px 36px;background:#e11d34;color:#ff
 </style>
 </head>
 <body>
-<div id="menu"><span id="ver">v2.0</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
+<div id="menu"><span id="ver">v2.1</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
 <div id="bar"><button id="home">메뉴</button><span id="time"></span><button id="again">다시</button></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -35,7 +35,7 @@ async function start(){
  const html=await (await fetch(src,{cache:'no-cache'})).text();
  if(mine!==run)return;
  frame=document.createElement('iframe');
- frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=2.0';s.onload=next;d.body.append(s)};add('car.js',()=>add('city.js'))};
+ frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=2.1';s.onload=next;d.body.append(s)};add('car.js',()=>add('city.js',()=>add('arch.js')))};
  // 도시 도로에서는 오프로드 감속을 적용하지 않음
  frame.srcdoc=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
  document.body.prepend(frame);
