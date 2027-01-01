@@ -35,7 +35,7 @@ async function start(){
  const html=await (await fetch(src,{cache:'no-cache'})).text();
  if(mine!==run)return;
  frame=document.createElement('iframe');
- frame.onload=()=>{const d=frame.contentDocument,add=(file,next)=>{const s=d.createElement('script');s.type='module';s.src=file+'?v=2.1';s.onload=next;d.body.append(s)};add('car.js',()=>add('city.js',()=>add('arch.js')))};
+ frame.onload=()=>{const d=frame.contentDocument,files=['car.js','city.js','realism.js'],add=()=>{const file=files.shift();if(!file)return;const s=d.createElement('script');s.type='module';s.src=file+'?v=2.1';s.onload=add;d.body.append(s)};add()};
  // 도시 도로에서는 오프로드 감속을 적용하지 않음
  frame.srcdoc=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
  document.body.prepend(frame);
