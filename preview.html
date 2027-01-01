@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;overflow:hidden;color:#fff;font:12px sans-serif}canvas{display:block;touch-action:none}#t{position:fixed;bottom:2px;width:100%;text-align:center}</style>
+<div id="t">차량 불러오는 중…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);r.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(r.domElement);
+const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture;
+const cam=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);cam.position.set(5,2.2,6);
+const ctl=new OrbitControls(cam,r.domElement);ctl.autoRotate=true;ctl.enableZoom=false;ctl.target.set(0,.6,0);
+let car;const paint=()=>{const o=parent.sel;if(!car||!o)return;const f={metal:[.85,.28,1],pearl:[.45,.18,1],matte:[.2,.85,0]}[o.finish];
+ car.traverse(c=>{if(!c.isMesh)return;const n=c.material.name;
+  if(/paint|body/i.test(n)){const m=c.material;m.map=null;m.color.set(o.paint);[m.metalness,m.roughness,m.clearcoat]=f}
+  else if(/rim|wheel/i.test(n+c.name)&&!/tire|tyre|rubber/i.test(n)){c.material.map=null;c.material.color.set(o.wheel)}
+  c.material.needsUpdate=true})};
+new GLTFLoader().load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/CarConcept/glTF-WEBP/CarConcept.gltf',g=>{car=g.scene;const b=new THREE.Box3().setFromObject(car),s=b.getSize(new THREE.Vector3()),k=5/Math.max(s.x,s.z),c=b.getCenter(new THREE.Vector3());car.scale.multiplyScalar(k);car.position.set(-c.x*k,-b.min.y*k,-c.z*k);scene.add(car);paint();document.getElementById('t').textContent='드래그하여 회전 · Car Concept, Khronos, CC BY 4.0'});
+window.paint=paint;
+r.setAnimationLoop(()=>{ctl.update();r.render(scene,cam)});
+</script>
