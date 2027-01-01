@@ -7,8 +7,10 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;font-family:sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
-#hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;justify-content:space-between;padding:12px 18px;font-weight:800;font-size:20px;text-shadow:0 2px 4px #000}
+#hud{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;display:flex;justify-content:space-between;padding:12px 18px;font-weight:800;font-size:18px;text-shadow:0 2px 4px #000}
 #msg{position:fixed;top:28%;width:100%;text-align:center;font-size:52px;font-weight:900;text-shadow:0 3px 8px #000}
+#credit{position:fixed;bottom:4px;width:100%;text-align:center;font-size:10px;text-shadow:0 1px 2px #000}
+#credit a{color:#fff}
 button{position:fixed;width:76px;height:76px;border-radius:50%;border:2px solid #fff;background:#0007;color:#fff;font-size:24px;font-weight:800;touch-action:none}
 #l{left:18px;bottom:30px}#r{left:110px;bottom:30px}#n{right:18px;bottom:30px;background:#e63c}#b{right:110px;bottom:30px}
 </style>
@@ -17,27 +19,33 @@ button{position:fixed;width:76px;height:76px;border-radius:50%;border:2px solid 
 <body>
 <div id="hud"><span id="lap"></span><span id="rank"></span><span id="spd"></span></div>
 <div id="msg">불러오는 중…</div>
+<div id="credit">Car Concept © Khronos Group and contributors, <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">source</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div>
 <button id="l">◀</button><button id="r">▶</button><button id="b">■</button><button id="n">N₂O</button>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 const $=id=>document.getElementById(id);
 const BASE='https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/2f2e5f2646dda89cb21d4e8539bab60c6e955dc8/models/';
+const CAR='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/CarConcept/glTF-WEBP/CarConcept.gltf';
+const SKY='https://raw.githubusercontent.com/mrdoob/three.js/643680ed5fc73ba27e32a6529d59cae8c8b3825c/examples/textures/equirectangular/quarry_01_1k.hdr';
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8fd0ff);
-scene.fog=new THREE.Fog(0x8fd0ff,120,420);
+scene.fog=new THREE.Fog(0xb8cce0,150,450);
 const cam=new THREE.PerspectiveCamera(65,1,.1,800);
 function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight(0xffffff,0x557744,1.6));
+const hemi=new THREE.HemisphereLight(0xffffff,0x557744,1.4);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d8,2);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:200});
 scene.add(sun,sun.target);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshLambertMaterial({color:0x5aa845}));
+new RGBELoader().load(SKY,t=>{t.mapping=THREE.EquirectangularReflectionMapping;scene.background=scene.environment=t;hemi.intensity=.4});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshLambertMaterial({color:0x4d8a3a}));
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 
 const curve=new THREE.CatmullRomCurve3([[0,0],[0,90],[40,140],[110,130],[120,70],[70,40],[90,-20],[150,-60],[110,-120],[30,-110],[0,-60]].map(p=>new THREE.Vector3(p[0],0,p[1])),true);
@@ -54,23 +62,26 @@ function ribbon(from,to,y,color){
  g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
  g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.75}));
  m.receiveShadow=true;scene.add(m);
 }
-ribbon(-W/2,W/2,.03,i=>i<4?0xffffff:0x44474f);
+ribbon(-W/2,W/2,.03,i=>i<4?0xffffff:0x34363c);
 const curb=i=>i%10<5?0xdd2222:0xffffff;
 ribbon(-W/2-1.2,-W/2,.05,curb);ribbon(W/2,W/2+1.2,.05,curb);
 
 const loader=new GLTFLoader();
-async function load(name,size){
- let o;
- try{o=(await loader.loadAsync(BASE+name+'.glb')).scene}
- catch(e){o=new THREE.Mesh(new THREE.BoxGeometry(1,.7,2),new THREE.MeshLambertMaterial({color:0xff5533}))}
+function fit(o,size){
  const box=new THREE.Box3().setFromObject(o),s=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
  const k=size/Math.max(s.x,s.z);
  o.position.set(-c.x*k,-box.min.y*k,-c.z*k);o.scale.multiplyScalar(k);
  o.traverse(m=>{if(m.isMesh)m.castShadow=true});
  const g=new THREE.Group();g.add(o);return g;
+}
+async function load(name,size){
+ let o;
+ try{o=(await loader.loadAsync(BASE+name+'.glb')).scene}
+ catch(e){o=new THREE.Mesh(new THREE.BoxGeometry(1,.7,2),new THREE.MeshLambertMaterial({color:0xff5533}))}
+ return fit(o,size);
 }
 const near=p=>{let best=0,d=1e9;for(let i=0;i<N;i++){const q=(pts[i].x-p.x)**2+(pts[i].z-p.z)**2;if(q<d){d=q;best=i}}return[best,Math.sqrt(d)]};
 const [forest,tents,...models]=await Promise.all([load('decoration-forest',18),load('decoration-tents',16),...['red','yellow','green','purple'].map(c=>load('vehicle-truck-'+c,4.5))]);
@@ -88,8 +99,12 @@ function reset(){
   mesh.position.copy(p);scene.add(mesh);
   return{m:mesh,h:Math.atan2(t.x,t.z),v:0,i,prog:i-N,off,max:33+k*1.5,nitro:1};
  });
+ if(sport)usePlayer();
  count=3.9;done=false;
 }
+let sport;
+function usePlayer(){const me=cars[0];me.m.clear();me.m.add(sport)}
+loader.load(CAR,g=>{sport=fit(g.scene,5);usePlayer()});
 const keys={};
 for(const id of ['l','r','b','n']){
  const el=$(id),set=v=>e=>{e.preventDefault();keys[id]=v};
@@ -112,8 +127,9 @@ renderer.setAnimationLoop(()=>{
  const dt=Math.min(clock.getDelta(),.05),me=cars[0];
  if(count>-1)count-=dt;
  const go=count<=0;
+ let boost=false;
  if(go){
-  const boost=keys.n&&me.nitro>0&&!done;
+  boost=keys.n&&me.nitro>0&&!done;
   me.nitro=Math.max(0,Math.min(1,me.nitro+dt*(boost?-.4:.08)));
   let top=boost?52:38;
   if(near(me.m.position)[1]>W/2+1)top=16;
@@ -139,8 +155,9 @@ renderer.setAnimationLoop(()=>{
  $('lap').textContent='LAP '+Math.max(1,Math.min(LAPS,Math.floor(me.prog/N)+1))+'/'+LAPS;
  $('rank').textContent=(done?me.final:rank)+'/4위';
  $('spd').textContent=Math.round(me.v*5)+' km/h · N₂O '+Math.round(me.nitro*100)+'%';
+ cam.fov+=((boost?80:65)-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();
  const f=new THREE.Vector3(Math.sin(me.h),0,Math.cos(me.h));
- camPos.copy(me.m.position).addScaledVector(f,-10);camPos.y=5;
+ camPos.copy(me.m.position).addScaledVector(f,-9);camPos.y=3.8;
  if(first){cam.position.copy(camPos);first=false}else cam.position.lerp(camPos,Math.min(1,dt*6));
  cam.lookAt(me.m.position.clone().addScaledVector(f,6));
  sun.position.copy(me.m.position).add(new THREE.Vector3(30,50,20));sun.target.position.copy(me.m.position);
