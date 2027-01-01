@@ -25,6 +25,7 @@ jobs:
           npm init -y
           npm install @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
           npx cap init "Racing 27" com.kops112.racing27 --web-dir www
+          node -e "const f='capacitor.config.json',c=require('./'+f);c.server={url:'https://kops112.github.io/Racing-27/app.html'};require('fs').writeFileSync(f,JSON.stringify(c))"
           npx cap add android
           sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
           cd android && ./gradlew assembleDebug
