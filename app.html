@@ -7,37 +7,53 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#090b12;color:#fff;font-family:sans-serif}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(135deg,#090b12 50%,#6b0f1a)}
+#menu{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:30px 0;background:linear-gradient(135deg,#090b12 50%,#6b0f1a)}
 #ver{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));font-size:13px;opacity:.8}
-h1{margin:0;font-size:52px;font-style:italic;letter-spacing:4px}
-button{border:0;border-radius:8px;padding:12px 36px;background:#e11d34;color:#fff;font-size:20px;font-weight:800}
+h1{margin:0;font-size:38px;font-style:italic;letter-spacing:4px}
+button{border:0;border-radius:8px;padding:10px 30px;background:#e11d34;color:#fff;font-size:17px;font-weight:800}
+#maps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:620px}
+#maps button{background:#fff2;font-size:14px;padding:10px 14px}
+#maps button.on{background:#e11d34}
 #bar{position:fixed;top:48px;left:0;right:0;display:none;justify-content:center;align-items:center;gap:10px;font-weight:800;text-shadow:0 2px 4px #000}
 #bar button{padding:6px 12px;font-size:14px;background:#000a}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="menu"><span id="ver">v2.1</span><h1>RACING 27</h1><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button><small>◀ ▶ 조향 · ■ 브레이크 · N₂O 부스터 · 3랩</small></div>
+<div id="menu"><span id="ver">v3.0</span><h1>RACING 27</h1><div id="maps"></div><div id="best"></div><button id="start">레이스 시작</button><button id="snd">소리 켜짐</button></div>
 <div id="bar"><button id="home">메뉴</button><span id="time"></span><button id="again">다시</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const src=location.pathname.endsWith('app.html')?'index.html':'game.html';
-let frame,run=0,t0=0,end=false,sound=true,ac,osc,gain;
-const read=()=>{try{return +localStorage.getItem('best')||0}catch(e){return 0}};
+const CITY='[[0,0],[0,90],[40,140],[110,130],[120,70],[70,40],[90,-20],[150,-60],[110,-120],[30,-110],[0,-60]]';
+const MAPS=[
+ {id:'city',name:'도심 · 밤'},
+ {id:'sea',name:'해안 · 맑은 낮',p:[[0,0],[0,120],[30,170],[80,150],[70,80],[110,20],[100,-80],[60,-140],[10,-110]]},
+ {id:'mountain',name:'산악 · 노을',p:[[0,0],[0,70],[-50,110],[-30,170],[40,150],[60,90],[130,100],[150,40],[80,10],[140,-50],[100,-110],[20,-90]]},
+ {id:'snow',name:'설원 · 눈',p:[[0,0],[0,100],[60,160],[150,140],[170,60],[120,20],[170,-40],[120,-100],[40,-80]]},
+ {id:'rain',name:'숲 · 비',p:[[0,0],[0,80],[50,110],[20,160],[80,190],[140,140],[90,80],[150,30],[130,-70],[60,-40],[40,-100],[0,-70]]}
+];
+let map=MAPS[0],frame,run=0,t0=0,end=false,sound=true,ac,osc,gain;
+const key=()=>map.id==='city'?'best':'best-'+map.id;
+const read=()=>{try{return +localStorage.getItem(key())||0}catch(e){return 0}};
 const fmt=s=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');
 function showBest(){$('best').textContent=read()?'최고 기록 '+fmt(read()):'첫 기록에 도전하세요'}
+for(const m of MAPS){const b=document.createElement('button');b.textContent=m.name;if(m===map)b.className='on';b.onclick=()=>{map=m;for(const x of $('maps').children)x.className=x===b?'on':'';showBest()};$('maps').append(b)}
 function stop(){run++;frame?.remove();frame=null;t0=0;end=false;if(gain)gain.gain.value=0}
 async function start(){
  stop();const mine=run;
  if(!ac){ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='sawtooth';gain.gain.value=0;const f=ac.createBiquadFilter();f.frequency.value=500;osc.connect(f).connect(gain).connect(ac.destination);osc.start()}
  ac.resume();
  $('menu').hidden=true;$('bar').style.display='flex';$('time').textContent='';
- const html=await (await fetch(src,{cache:'no-cache'})).text();
+ let html=await (await fetch(src,{cache:'no-cache'})).text();
  if(mine!==run)return;
+ const city=map.id==='city';
+ if(city)html=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
+ else html=html.replace(CITY,JSON.stringify(map.p));
  frame=document.createElement('iframe');
- frame.onload=()=>{const d=frame.contentDocument,files=['car.js','city.js','realism.js'],add=()=>{const file=files.shift();if(!file)return;const s=d.createElement('script');s.type='module';s.src=file+'?v=2.1';s.onload=add;d.body.append(s)};add()};
- // 도시 도로에서는 오프로드 감속을 적용하지 않음
- frame.srcdoc=html.replace('if(near(me.m.position)[1]>W/2+1)top=16;','if(!window.onRoad?.(me.m.position)&&near(me.m.position)[1]>W/2+1)top=16;');
+ const chosen=map;
+ frame.onload=()=>{frame.contentWindow.MAP=chosen.id;frame.contentWindow.PTS=chosen.p;const d=frame.contentDocument,files=city?['car.js','city.js','realism.js']:['car.js','maps.js'],add=()=>{const file=files.shift();if(!file)return;const s=d.createElement('script');s.type='module';s.src=file+'?v=3.0';s.onload=add;d.body.append(s)};add()};
+ frame.srcdoc=html;
  document.body.prepend(frame);
 }
 $('start').onclick=start;$('again').onclick=start;
@@ -51,7 +67,7 @@ setInterval(()=>{
  osc.frequency.value=45+speed*.7;gain.gain.value=sound&&!end&&!document.hidden?.05:0;
  if(!t0||end)return;
  const s=(performance.now()-t0)/1000;$('time').textContent=fmt(s);
- if(msg.includes('완주')){end=true;if(!read()||s<read())try{localStorage.setItem('best',s)}catch(e){}}
+ if(msg.includes('완주')){end=true;if(!read()||s<read())try{localStorage.setItem(key(),s)}catch(e){}}
 },50);
 showBest();
 </script>
