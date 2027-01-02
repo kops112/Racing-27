@@ -8,6 +8,11 @@
  const url='https://raw.githubusercontent.com/kops112/Racing-27/94a9404097c6966d8bc5c9f4c5a820e6bda0aa7c/app.html';
  try{
   const res=await fetch(url);if(!res.ok)throw new Error(res.status);
+  // v7의 손상 값을 피트 스톱에서 수리할 수 있게 노출
+  const v7=(await (await fetch('v7.js',{cache:'no-cache'})).text())
+   .replace('const dmg={','const dmg=window.DMG={')
+   .replace('draw();\nfunction points','draw();window.DRAW=draw;\nfunction points');
+  window.V7=URL.createObjectURL(new Blob([v7],{type:'text/javascript'}));
   const extra=`swap('let top=38;','let top=38*(window.PERF||1);');
  swap('if(count>-1&&window.READY)count-=dt;','if(count>-1&&window.READY&&window.GO)count-=dt;');
  swap('me.h+=((keys.l?1:0)-(keys.r?1:0))*dt*1.8*Math.min(1,me.v/10);','me.s=(me.s||0)+(((keys.l?1:0)-(keys.r?1:0))-(me.s||0))*Math.min(1,dt*4.5);me.h+=me.s*dt*1.5*Math.min(1,me.v/10)/(1+Math.max(0,me.v-20)*.02);');
@@ -15,9 +20,9 @@
  swap('cars.forEach(c=>c.m.rotation.y=c.h);','me.ix=me.m.position.clone();window.ME=me;window.CARS=cars;cars.forEach(c=>c.m.rotation.y=c.h);');
  `;
   const html=(await res.text())
-   .replace('<span id="ver">v6.0</span>','<span id="ver">v8.0</span>')
-   .replace("'v5.js','v6.js'];","'v5.js','v6.js','v7.js','v8.js'];")
-   .replace("s.src=file+'?v=6.0';","s.src=file+'?v=8.0';")
+   .replace('<span id="ver">v6.0</span>','<span id="ver">v9.0</span>')
+   .replace("'v5.js','v6.js'];","'v5.js','v6.js',window.V7,'v8.js','v9.js'];")
+   .replace("s.src=file+'?v=6.0';","s.src=file.startsWith('blob:')?file:file+'?v=9.0';")
    .replace('if(city)swap(',extra+'if(city)swap(');
   document.open();document.write(html);document.close();
  }catch(e){document.body.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 실행해 주세요.'}
