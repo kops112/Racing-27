@@ -13,6 +13,14 @@
   window.V7=await patched('v7.js',[['const dmg={','const dmg=window.DMG={'],['draw();\nfunction points','draw();window.DRAW=draw;\nfunction points']]);
   // 차체 전체를 원 세 개로 빈틈없이 덮어 통과 방지
   window.V8=await patched('v8.js',[['for(const i of [-1.4,1.4])for(const j of [-1.4,1.4]){','for(const i of [-1.7,0,1.7])for(const j of [-1.7,0,1.7]){'],['if(l<2.3&&l>.001){d.multiplyScalar((2.3-l)/l);','if(l<2.7&&l>.001){d.multiplyScalar((2.7-l)/l);']]);
+  // 피트 위치 이동, 마모 속도 감소, 재시작 시 초기화
+  window.V9=await patched('v9.js',[
+   ['pts[21].clone().sub(pts[19])','pts[25].clone().sub(pts[23])'],
+   ['pit=pts[20].clone()','pit=pts[24].clone()'],['multiplyScalar(5.2)','multiplyScalar(10.6)'],
+   ['built=true;pitStop(scene)','built=true'],['pit.z)<5.5','pit.z)<4'],
+   ['Math.min(3,p.distanceTo(prev))/25','Math.min(3,p.distanceTo(prev))/55'],
+   ['let built=false,last=0,wear=0','let car0,built=false,last=0,wear=0'],
+   ['if(!cars||!D)return;','if(!cars||!D)return;if(cars[0]!==car0){if(car0){wear=0;service=0;done=false;prev=null;for(const k in D)D[k]=0;window.DRAW()}car0=cars[0]}']]);
   const extra=`swap('let top=38;','let top=38*(window.PERF||1);');
  swap('if(count>-1&&window.READY)count-=dt;','if(count>-1&&window.READY&&window.GO)count-=dt;');
  swap('me.h+=((keys.l?1:0)-(keys.r?1:0))*dt*1.8*Math.min(1,me.v/10);','me.s=(me.s||0)+(((keys.l?1:0)-(keys.r?1:0))-(me.s||0))*Math.min(1,dt*4.5);me.h+=me.s*dt*1.5*Math.min(1,me.v/10)/(1+Math.max(0,me.v-20)*.02);');
@@ -20,9 +28,11 @@
  swap('cars.forEach(c=>c.m.rotation.y=c.h);','me.ix=me.m.position.clone();window.ME=me;window.CARS=cars;cars.forEach(c=>c.m.rotation.y=c.h);');
  `;
   const html=(await res.text())
-   .replace('<span id="ver">v6.0</span>','<span id="ver">v9.1</span>')
-   .replace("'v5.js','v6.js'];","'v5.js','v6.js',window.V7,window.V8,'v9.js'];")
-   .replace("s.src=file+'?v=6.0';","s.src=file.startsWith('blob:')?file:file+'?v=9.1';")
+   .replace('<span id="ver">v6.0</span>','<span id="ver">v10.0</span>')
+   .replace("'v5.js','v6.js'];","'v5.js','v6.js',window.V7,window.V8,window.V9,'v10.js'];")
+   .replace("s.src=file+'?v=6.0';","s.src=file.startsWith('blob:')?file:file+'?v=10.0';")
+   // 기존 단순 엔진음은 끄고 v10 사운드를 사용
+   .replace('?.05:0;','?0:0;frame.contentWindow.SOUND=sound;')
    .replace('if(city)swap(',extra+'if(city)swap(');
   document.open();document.write(html);document.close();
  }catch(e){document.body.textContent='게임을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 실행해 주세요.'}
